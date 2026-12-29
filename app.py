@@ -83,7 +83,7 @@ def get_loans():
     return df
 
 # ---------- Streamlit UI ----------
-st.set_page_config(page_title="BUPWE Microfinance", page_icon="💼", layout="wide")
+st.set_page_config(page_title="LAU Microfinance Management", page_icon="💼", layout="wide")
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
@@ -116,8 +116,8 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 st.sidebar.markdown(
-    '<div class="brand"><span class="brand-mark">B</span>'
-    '<span class="brand-name">BUPWE</span>'
+    '<div class="brand"><span class="brand-mark">L</span>'
+    '<span class="brand-name">LAU</span>'
     '<span class="brand-caption">MICROFINANCE MANAGEMENT</span></div>',
     unsafe_allow_html=True,
 )

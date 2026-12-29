@@ -111,7 +111,21 @@ st.markdown("""
     .brand-caption { display: block; color: #aab9d2; font-size: .74rem; margin: .5rem 0 0 3.1rem; }
     .page-caption { color: var(--muted); margin-top: 0; margin-bottom: 1.6rem; }
     .section-label { color: #748198; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin: 1.6rem 0 .7rem; }
+    [data-testid="stAppViewContainer"] { background: #f7f8fb; }
+    .topbar { height: 54px; display: flex; align-items: center; justify-content: space-between; border: 1px solid #edf0f5; border-radius: 8px; background: #fff; padding: 0 16px; margin: -1.3rem 0 1.5rem; color: #8b94a6; font-size: .78rem; }
+    .topbar-profile { display: flex; align-items: center; gap: 8px; color: #4c5a70; font-weight: 600; text-transform: uppercase; }
+    .dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .summary-card { overflow: hidden; border-radius: 7px; background: #fff; border: 1px solid #edf0f5; box-shadow: 0 2px 7px rgba(27, 48, 82, .06); }
+    .summary-card:last-child:nth-child(odd) { max-width: calc(50% - 7px); }
+    .summary-head { color: #fff; text-align: center; font-size: .86rem; font-weight: 700; padding: 13px 10px; }
+    .summary-body { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; padding: 18px 8px 15px; }
+    .summary-label { color: #8894a8; font-size: .68rem; white-space: nowrap; }
+    .summary-value { color: #2457d6; font: 800 1.15rem 'Manrope', sans-serif; margin-top: 5px; }
+    .blue { background: #2f55d7; } .violet { background: #d02cce; } .pink { background: #ed2e88; }
+    .orange { background: #f59a13; } .cyan { background: #12a9d5; } .green { background: #38b86f; }
+    .red { background: #ef4f56; }
     @media (max-width: 700px) { .block-container { padding: 1.25rem 1rem 2rem; } }
+    @media (max-width: 700px) { .dashboard-grid { grid-template-columns: 1fr; } .summary-card:last-child:nth-child(odd) { max-width: none; } .topbar { font-size: .68rem; } }
 </style>
 """, unsafe_allow_html=True)
 
@@ -124,57 +138,56 @@ st.sidebar.markdown(
 st.sidebar.caption("OPERATIONS")
 menu = st.sidebar.radio(
     "Navigate",
-    ["Dashboard", "Clients", "Apply for Loan", "Manage Loans"],
+    ["Dashboard", "Registration", "Bookkeeping", "Reports"],
     label_visibility="collapsed",
     format_func=lambda item: {
         "Dashboard": "▦   Dashboard",
-        "Clients": "♙   Clients",
-        "Apply for Loan": "＋   New loan application",
-        "Manage Loans": "▤   Loan management",
+        "Registration": "♙   Registration",
+        "Bookkeeping": "＋   Book-keeping",
+        "Reports": "▤   Reports",
     }[item],
 )
 st.sidebar.markdown("---")
-st.sidebar.caption("Microfinance · Zimbabwe")
+st.sidebar.caption("LAU MICROFINANCE PROFILE")
 
 if menu == "Dashboard":
     clients = get_clients()
     loans = get_loans()
     pending_count = int((loans["status"] == "pending").sum()) if not loans.empty else 0
+    approved_count = int((loans["status"] == "approve").sum()) if not loans.empty else 0
+    rejected_count = int((loans["status"] == "reject").sum()) if not loans.empty else 0
     approved_amount = float(loans.loc[loans["status"] == "approve", "amount"].sum()) if not loans.empty else 0
 
-    st.title("Good day 👋")
-    st.markdown('<p class="page-caption">Here’s what’s happening across your lending operations.</p>', unsafe_allow_html=True)
-    st.markdown('<div class="section-label">Portfolio overview</div>', unsafe_allow_html=True)
-    metric_cols = st.columns(4)
-    metric_cols[0].metric("Total clients", f"{len(clients):,}")
-    metric_cols[1].metric("Loan applications", f"{len(loans):,}")
-    metric_cols[2].metric("Awaiting review", f"{pending_count:,}")
-    metric_cols[3].metric("Approved portfolio", f"${approved_amount:,.2f}")
+    st.markdown(
+        f'<div class="topbar"><span>Authorization Dashboard - Branch: Head Office | {date.today():%d %b %Y}</span>'
+        '<span class="topbar-profile">👤 LAU Profile ⌄</span></div>',
+        unsafe_allow_html=True,
+    )
 
-    left, right = st.columns([1.6, 1])
-    with left:
-        st.markdown('<div class="section-label">Recent loan applications</div>', unsafe_allow_html=True)
-        if loans.empty:
-            st.info("No loan applications yet. Register a client, then create a loan application.")
-        else:
-            recent = loans.sort_values("date_applied", ascending=False).head(8).copy()
-            recent["status"] = recent["status"].str.title()
-            recent = recent.rename(columns={
-                "id": "Loan ID", "full_name": "Client", "amount": "Amount (USD)",
-                "interest_rate": "Rate (%)", "term_months": "Term (months)",
-                "status": "Status", "date_applied": "Applied",
-            })
-            st.dataframe(recent, use_container_width=True, hide_index=True)
-    with right:
-        st.markdown('<div class="section-label">Application status</div>', unsafe_allow_html=True)
-        if loans.empty:
-            st.info("Status summaries will appear when applications are added.")
-        else:
-            status_counts = loans["status"].str.title().value_counts().rename_axis("Status").to_frame("Applications")
-            st.bar_chart(status_counts, color="#2457d6")
-            st.caption("Applications grouped by their current review status.")
+    def summary_card(title, head_color, to_verify, to_approve, approved):
+        return (
+            f'<div class="summary-card"><div class="summary-head {head_color}"># Of {title}</div>'
+            '<div class="summary-body">'
+            f'<div><div class="summary-label">To Be Verified</div><div class="summary-value">{to_verify}</div></div>'
+            f'<div><div class="summary-label">To Be Approved</div><div class="summary-value">{to_approve}</div></div>'
+            f'<div><div class="summary-label">Approved</div><div class="summary-value">{approved}</div></div>'
+            '</div></div>'
+        )
 
-elif menu == "Clients":
+    st.markdown(
+        '<div class="dashboard-grid">'
+        + summary_card("Loan Applications", "blue", pending_count, len(loans) - pending_count - approved_count - rejected_count, approved_count)
+        + summary_card("Receipts", "violet", 0, 0, approved_count)
+        + summary_card("Expenses", "pink", 0, 0, 0)
+        + summary_card("Approved Loans", "orange", 0, pending_count, approved_count)
+        + summary_card("Client Registrations", "cyan", 0, 0, len(clients))
+        + summary_card("Normal Transfers", "green", 0, 0, len(clients))
+        + summary_card("Fundings", "red", 0, 0, f"${approved_amount:,.0f}")
+        + '</div>',
+        unsafe_allow_html=True,
+    )
+
+elif menu == "Registration":
     st.title("Clients")
     st.markdown('<p class="page-caption">Register new members and review your client directory.</p>', unsafe_allow_html=True)
     register_tab, directory_tab = st.tabs(["Register client", "Client directory"])
@@ -208,7 +221,7 @@ elif menu == "Clients":
                 hide_index=True,
             )
 
-elif menu == "Apply for Loan":
+elif menu == "Bookkeeping":
     st.title("New loan application")
     st.markdown('<p class="page-caption">Enter the requested amount and repayment terms for a client.</p>', unsafe_allow_html=True)
     clients = get_clients()
@@ -231,7 +244,7 @@ elif menu == "Apply for Loan":
                 add_loan(client_options[client_choice], amount, rate, months)
                 st.success("Loan application submitted for review.")
 
-elif menu == "Manage Loans":
+elif menu == "Reports":
     st.title("Loan management")
     st.markdown('<p class="page-caption">Review applications and update their decision status.</p>', unsafe_allow_html=True)
     loans = get_loans()
